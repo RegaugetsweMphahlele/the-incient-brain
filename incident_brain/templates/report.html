@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Report {{ incident.inc_id }} — Incident Brain{% endblock %}
+
+{% block breadcrumb %}
+<div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+  <a href="{{ url_for('dashboard') }}" class="hover:text-white transition-colors">Dashboard</a>
+  <i class="fas fa-chevron-right text-xs"></i>
+  <a href="{{ url_for('feed') }}" class="hover:text-white transition-colors">Incidents</a>
+  <i class="fas fa-chevron-right text-xs"></i>
+  <a href="{{ url_for('incident_detail', incident_id=incident.id) }}"
+     class="hover:text-white transition-colors">{{ incident.inc_id }}</a>
+  <i class="fas fa-chevron-right text-xs"></i>
+  <span style="color:#f9fafb; font-weight:600;">Postmortem</span>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<div class="flex items-start justify-between mb-6">
+  <div>
+    <div class="flex items-center gap-3 mb-2">
+      <h1 class="text-2xl font-bold" style="color:#f9fafb;">Postmortem Report</h1>
+      <span class="text-xs px-2.5 py-1 rounded-full font-semibold"
+            style="background: linear-gradient(135deg,#6366f120,#8b5cf620);
+                   color:#a78bfa; border:1px solid #6366f140;">
+        <i class="fas fa-brain mr-1"></i>AI Generated
+      </span>
+    </div>
+    <div class="flex items-center gap-4 text-sm" style="color:#9ca3af;">
+      <span><i class="fas fa-tag mr-1.5"></i>{{ incident.inc_id }}</span>
+      <span><i class="fas fa-server mr-1.5"></i>{{ incident.service }}</span>
+      <span class="px-2 py-0.5 rounded-full text-xs font-medium
+        {% if incident.severity == 'critical' %}badge-critical
+        {% elif incident.severity == 'warning' %}badge-warning
+        {% else %}badge-info{% endif %}">
+        {{ incident.severity | upper }}
+      </span>
+      {% if postmortem %}
+      <span><i class="fas fa-clock mr-1.5"></i>Generated {{ postmortem.created_ago }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="flex items-center gap-3">
+    <button id="copy-btn" onclick="copyPostmortem()"
+            class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-80"
+            style="background-color:#1f2937; color:#9ca3af; border:1px solid #374151;">
+      <i class="fas fa-copy text-xs"></i>
+      Copy to Clipboard
+    </button>
+    <button onclick="downloadMarkdown()"
+            class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all hover:opacity-80"
+            style="background-color:#6366f120; color:#6366f1; border:1px solid #6366f140;">
+      <i class="fas fa-download text-xs"></i>
+      Download .md
+    </button>
+  </div>
+</div>
+
+{% if postmortem %}
+
+<!-- ── Document ──────────────────────────────────────────────────────────────── -->
+<div class="rounded-xl overflow-hidden" style="background-color:#111827; border:1px solid #1f2937;">
+
+  <!-- Document header bar -->
+  <div class="px-8 py-4 flex items-center justify-between"
+       style="background-color:#0a0e1a; border-bottom:1px solid #1f2937;">
+    <div class="flex items-center gap-3">
+      <i class="fas fa-file-alt" style="color:#6366f1;"></i>
+      <span class="text-sm font-medium" style="color:#f9fafb;">
+        postmortem-{{ incident.inc_id | lower }}.md
+      </span>
+    </div>
+    <div class="flex items-center gap-4 text-xs" style="color:#9ca3af;">
+      <span><i class="fas fa-shield-alt mr-1"></i>Internal · SRE Team</span>
+      <span><i class="fas fa-calendar mr-1"></i>{{ postmortem.created_ago }}</span>
+    </div>
+  </div>
+
+  <!-- Postmortem content -->
+  <div id="postmortem-content" class="px-10 py-8 postmortem-doc">
+    {{ postmortem.content | safe | replace('\n', '<br>') | replace('# ', '<h1 class="pm-h1">') | replace('## ', '<h2 class="pm-h2">') | replace('### ', '<h3 class="pm-h3">') }}
+  </div>
+
+</div>
+
+<!-- Hidden raw content for copy/download -->
+<textarea id="raw-postmortem" class="hidden">{{ postmortem.content }}</textarea>
+
+{% else %}
+
+<!-- No postmortem available -->
+<div class="rounded-xl p-12 text-center" style="background-color:#111827; border:1px solid #1f2937;">
+  <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
+       style="background-color:#1f2937;">
+    <i class="fas fa-file-alt text-2xl" style="color:#4b5563;"></i>
+  </div>
+  <h3 class="text-lg font-semibold mb-2" style="color:#f9fafb;">No Postmortem Available</h3>
+  <p class="text-sm mb-6" style="color:#9ca3af;">
+    A postmortem report hasn't been generated for this incident yet.
+    Postmortems are typically created after an incident is resolved.
+  </p>
+  <a href="{{ url_for('incident_detail', incident_id=incident.id) }}"
+     class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+     style="background: linear-gradient(135deg,#6366f1,#8b5cf6); color:white;">
+    <i class="fas fa-arrow-left text-xs"></i>
+    Back to Incident
+  </a>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function copyPostmortem() {
+    const raw = document.getElementById('raw-postmortem');
+    if (!raw) return;
+    navigator.clipboard.writeText(raw.value).then(() => {
+      const btn = document.getElementById('copy-btn');
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-check text-xs"></i> Copied!';
+      btn.style.color = '#10b981';
+      setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; }, 2000);
+    });
+  }
+
+  function downloadMarkdown() {
+    const raw = document.getElementById('raw-postmortem');
+    if (!raw) return;
+    const blob = new Blob([raw.value], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'postmortem-{{ incident.inc_id | lower }}.md';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Postmortem downloaded as Markdown');
+  }
+</script>
+{% endblock %}

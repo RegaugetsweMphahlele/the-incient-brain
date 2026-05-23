@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Incident Feed — Incident Brain{% endblock %}
+
+{% block breadcrumb %}
+<div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+  <a href="{{ url_for('dashboard') }}" class="hover:text-white transition-colors">Dashboard</a>
+  <i class="fas fa-chevron-right text-xs"></i>
+  <span style="color:#f9fafb; font-weight:600;">Incident Feed</span>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <div class="flex items-center gap-3 mb-1">
+      <h1 class="text-2xl font-bold" style="color:#f9fafb;">Incident Feed</h1>
+      <div class="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold"
+           style="background-color:#10b98120; color:#10b981; border:1px solid #10b98140;">
+        <span class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></span>
+        LIVE
+      </div>
+    </div>
+    <p class="text-sm" style="color:#9ca3af;">
+      {{ incidents | length }} incidents · Auto-refreshing every 30 seconds
+    </p>
+  </div>
+
+  <!-- Auto-refresh indicator -->
+  <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+      <i class="fas fa-sync-alt text-xs" id="refresh-icon"></i>
+      <span id="refresh-countdown">Next update in <strong id="countdown-val">30</strong>s</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Filter buttons ────────────────────────────────────────────────────────── -->
+<div class="flex items-center gap-2 mb-6">
+  <button class="filter-btn active-filter text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+          data-filter="all">
+    All
+    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs"
+          style="background-color:#1f2937;">{{ incidents | length }}</span>
+  </button>
+  <button class="filter-btn text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+          data-filter="critical">
+    <span class="w-2 h-2 rounded-full bg-red-500 inline-block mr-1.5"></span>
+    Critical
+    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs"
+          style="background-color:#1f2937;">{{ incidents | selectattr('severity','eq','critical') | list | length }}</span>
+  </button>
+  <button class="filter-btn text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+          data-filter="warning">
+    <span class="w-2 h-2 rounded-full bg-amber-500 inline-block mr-1.5"></span>
+    Warning
+    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs"
+          style="background-color:#1f2937;">{{ incidents | selectattr('severity','eq','warning') | list | length }}</span>
+  </button>
+  <button class="filter-btn text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+          data-filter="info">
+    <span class="w-2 h-2 rounded-full bg-blue-500 inline-block mr-1.5"></span>
+    Info
+    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs"
+          style="background-color:#1f2937;">{{ incidents | selectattr('severity','eq','info') | list | length }}</span>
+  </button>
+</div>
+
+<!-- ── Incident cards ────────────────────────────────────────────────────────── -->
+<div id="incident-feed" class="space-y-3">
+  {% for inc in incidents %}
+  <div class="incident-card rounded-xl overflow-hidden transition-all hover:translate-y-px"
+       data-severity="{{ inc.severity }}"
+       style="background-color:#111827; border:1px solid #1f2937;">
+    <div class="flex items-stretch">
+
+      <!-- Severity bar -->
+      <div class="w-1 flex-shrink-0
+        {% if inc.severity == 'critical' %}bg-red-500
+        {% elif inc.severity == 'warning' %}bg-amber-500
+        {% else %}bg-blue-500{% endif %}"></div>
+
+      <!-- Content -->
+      <div class="flex-1 px-5 py-4">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-3 mb-1.5 flex-wrap">
+              <span class="text-xs font-mono font-semibold" style="color:#6366f1;">{{ inc.inc_id }}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full
+                {% if inc.severity == 'critical' %}badge-critical
+                {% elif inc.severity == 'warning' %}badge-warning
+                {% else %}badge-info{% endif %}">
+                {{ inc.severity | upper }}
+              </span>
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full
+                {% if inc.status == 'active' %}badge-critical
+                {% elif inc.status == 'investigating' %}badge-warning
+                {% else %}badge-success{% endif %}">
+                {% if inc.status == 'active' %}
+                  <span class="w-1.5 h-1.5 rounded-full bg-red-400 inline-block mr-1 pulse-dot"></span>
+                {% endif %}
+                {{ inc.status | capitalize }}
+              </span>
+            </div>
+            <h3 class="text-base font-semibold mb-1" style="color:#f9fafb;">{{ inc.title }}</h3>
+            <div class="flex items-center gap-4 text-xs" style="color:#9ca3af;">
+              <span><i class="fas fa-server mr-1"></i>{{ inc.service }}</span>
+              <span><i class="fas fa-clock mr-1"></i>{{ inc.created_ago }}</span>
+              {% if inc.duration %}
+              <span><i class="fas fa-hourglass-end mr-1"></i>Duration: {{ inc.duration }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-2 flex-shrink-0">
+            {% if inc.status != 'resolved' %}
+            <div class="flex items-center gap-1 text-xs px-2 py-1 rounded"
+                 style="background-color:#ef444415; color:#ef4444;">
+              <i class="fas fa-exclamation-circle text-xs"></i>
+              <span>Needs attention</span>
+            </div>
+            {% endif %}
+            <a href="{{ url_for('incident_detail', incident_id=inc.id) }}"
+               class="text-sm font-semibold px-4 py-2 rounded-lg transition-all hover:opacity-80"
+               style="background-color:#6366f1; color:white;">
+              Analyze →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Live injection target -->
+  <div id="live-inject-target"></div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Feed-specific: filter buttons + live updates
+  initFeedFilters();
+  initLiveCountdown();
+</script>
+{% endblock %}

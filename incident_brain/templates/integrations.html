@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Integrations — Incident Brain{% endblock %}
+
+{% block breadcrumb %}
+<div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+  <a href="{{ url_for('dashboard') }}" class="hover:text-white transition-colors">Dashboard</a>
+  <i class="fas fa-chevron-right text-xs"></i>
+  <span style="color:#f9fafb; font-weight:600;">Integrations</span>
+</div>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<div class="flex items-center justify-between mb-8">
+  <div>
+    <h1 class="text-2xl font-bold mb-1" style="color:#f9fafb;">Integrations</h1>
+    <p class="text-sm" style="color:#9ca3af;">
+      Connect your tools to enable automated incident detection and response.
+    </p>
+  </div>
+  <button onclick="showToast('Integration marketplace coming soon')"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90"
+          style="background: linear-gradient(135deg,#6366f1,#8b5cf6); color:white;">
+    <i class="fas fa-plus text-xs"></i>
+    Add Integration
+  </button>
+</div>
+
+<!-- ── Stats bar ─────────────────────────────────────────────────────────────── -->
+<div class="flex items-center gap-6 mb-8 p-4 rounded-xl"
+     style="background-color:#111827; border:1px solid #1f2937;">
+  {% set connected = integrations | selectattr('status','eq','connected') | list %}
+  {% set disconnected = integrations | selectattr('status','eq','disconnected') | list %}
+  <div class="flex items-center gap-2">
+    <span class="w-3 h-3 rounded-full bg-green-400"></span>
+    <span class="text-sm font-semibold" style="color:#f9fafb;">{{ connected | length }} Connected</span>
+  </div>
+  <div style="width:1px; height:20px; background-color:#1f2937;"></div>
+  <div class="flex items-center gap-2">
+    <span class="w-3 h-3 rounded-full" style="background-color:#4b5563;"></span>
+    <span class="text-sm" style="color:#9ca3af;">{{ disconnected | length }} Disconnected</span>
+  </div>
+  <div style="width:1px; height:20px; background-color:#1f2937;"></div>
+  <div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+    <i class="fas fa-sync-alt text-xs"></i>
+    <span>All connected integrations syncing normally</span>
+  </div>
+</div>
+
+<!-- ── Connected integrations ────────────────────────────────────────────────── -->
+<h2 class="text-sm font-semibold uppercase tracking-wider mb-4" style="color:#9ca3af;">
+  Connected
+</h2>
+<div class="grid grid-cols-3 gap-5 mb-8">
+  {% for intg in integrations if intg.status == 'connected' %}
+  <div class="integration-card rounded-xl p-5 transition-all"
+       style="background-color:#111827; border:1px solid #1f2937;">
+    <div class="flex items-start justify-between mb-4">
+      <!-- Icon -->
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl
+        {% if intg.name == 'GitHub' %}github-icon
+        {% elif intg.name == 'Slack' %}slack-icon
+        {% elif intg.name == 'AWS CloudWatch' %}aws-icon
+        {% elif intg.name == 'Datadog' %}datadog-icon
+        {% elif intg.name == 'PagerDuty' %}pagerduty-icon
+        {% else %}default-icon{% endif %}">
+        <i class="{{ intg.icon_class }}"></i>
+      </div>
+      <!-- Status badge -->
+      <span class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full badge-success">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-400 pulse-dot"></span>
+        Connected
+      </span>
+    </div>
+
+    <h3 class="font-semibold text-base mb-1" style="color:#f9fafb;">{{ intg.name }}</h3>
+    {% if intg.last_sync %}
+    <p class="text-xs mb-4" style="color:#9ca3af;">
+      <i class="fas fa-sync-alt mr-1"></i>Last sync: {{ intg.last_sync }}
+    </p>
+    {% endif %}
+
+    <div class="flex items-center gap-2">
+      <button onclick="showToast('{{ intg.name }} settings opened')"
+              class="flex-1 text-xs font-medium py-2 rounded-lg transition-all hover:opacity-80"
+              style="background-color:#1f2937; color:#9ca3af;">
+        <i class="fas fa-cog mr-1"></i>Configure
+      </button>
+      <button onclick="showToast('{{ intg.name }} disconnected')"
+              class="flex-1 text-xs font-medium py-2 rounded-lg transition-all hover:opacity-80"
+              style="background-color:#ef444415; color:#ef4444; border:1px solid #ef444430;">
+        Disconnect
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── Available integrations ────────────────────────────────────────────────── -->
+<h2 class="text-sm font-semibold uppercase tracking-wider mb-4" style="color:#9ca3af;">
+  Available to Connect
+</h2>
+<div class="grid grid-cols-3 gap-5">
+  {% for intg in integrations if intg.status == 'disconnected' %}
+  <div class="integration-card rounded-xl p-5 transition-all opacity-75 hover:opacity-100"
+       style="background-color:#111827; border:1px solid #1f2937;">
+    <div class="flex items-start justify-between mb-4">
+      <!-- Icon (greyed out) -->
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl"
+           style="background-color:#1f2937; color:#4b5563;">
+        <i class="{{ intg.icon_class }}"></i>
+      </div>
+      <!-- Status badge -->
+      <span class="text-xs font-medium px-2.5 py-1 rounded-full"
+            style="background-color:#1f2937; color:#6b7280;">
+        Not Connected
+      </span>
+    </div>
+
+    <h3 class="font-semibold text-base mb-1" style="color:#9ca3af;">{{ intg.name }}</h3>
+    <p class="text-xs mb-4" style="color:#4b5563;">
+      <i class="fas fa-circle-minus mr-1"></i>Integration not configured
+    </p>
+
+    <button onclick="showToast('Connecting to {{ intg.name }}...')"
+            class="w-full text-xs font-semibold py-2 rounded-lg transition-all hover:opacity-90"
+            style="background: linear-gradient(135deg,#6366f1,#8b5cf6); color:white;">
+      <i class="fas fa-plug mr-1"></i>Connect
+    </button>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

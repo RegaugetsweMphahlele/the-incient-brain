@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Incident Brain{% endblock %}</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg:        '#0a0e1a',
+            surface:   '#111827',
+            border:    '#1f2937',
+            critical:  '#ef4444',
+            warning:   '#f59e0b',
+            info:      '#3b82f6',
+            success:   '#10b981',
+            brand:     '#6366f1',
+            'text-primary':   '#f9fafb',
+            'text-secondary': '#9ca3af',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        crossorigin="anonymous" />
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}" />
+</head>
+
+<body class="h-full flex" style="background-color:#0a0e1a; color:#f9fafb; font-family:'Inter',system-ui,sans-serif;">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+  <aside class="w-64 flex-shrink-0 flex flex-col"
+         style="background-color:#111827; border-right:1px solid #1f2937; min-height:100vh;">
+
+    <!-- Logo -->
+    <div class="flex items-center gap-3 px-6 py-5" style="border-bottom:1px solid #1f2937;">
+      <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+           style="background: linear-gradient(135deg,#6366f1,#8b5cf6);">
+        <i class="fas fa-brain text-white text-sm"></i>
+      </div>
+      <div>
+        <div class="font-bold text-sm tracking-wide" style="color:#f9fafb;">Incident Brain</div>
+        <div class="text-xs" style="color:#6366f1;">AI-Powered SRE</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <a href="{{ url_for('dashboard') }}"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all
+                {% if request.endpoint == 'dashboard' %}nav-active{% endif %}">
+        <i class="fas fa-th-large w-4 text-center"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('feed') }}"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all
+                {% if request.endpoint == 'feed' %}nav-active{% endif %}">
+        <i class="fas fa-stream w-4 text-center"></i>
+        <span>Incident Feed</span>
+        {% set active_badge = 3 %}
+        <span class="ml-auto text-xs px-1.5 py-0.5 rounded-full font-semibold"
+              style="background-color:#ef444420; color:#ef4444;">3</span>
+      </a>
+      <a href="{{ url_for('integrations') }}"
+         class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all
+                {% if request.endpoint == 'integrations' %}nav-active{% endif %}">
+        <i class="fas fa-plug w-4 text-center"></i>
+        <span>Integrations</span>
+      </a>
+    </nav>
+
+    <!-- Bottom status -->
+    <div class="px-4 py-4" style="border-top:1px solid #1f2937;">
+      <div class="flex items-center gap-2 text-xs" style="color:#9ca3af;">
+        <span class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></span>
+        <span>All systems operational</span>
+      </div>
+      <div class="mt-2 text-xs" style="color:#4b5563;">v1.0.0 · AI Engine Active</div>
+    </div>
+  </aside>
+
+  <!-- ── Main content ────────────────────────────────────────────────────── -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- Top bar -->
+    <header class="flex items-center justify-between px-8 py-4 flex-shrink-0"
+            style="background-color:#111827; border-bottom:1px solid #1f2937;">
+      <div>
+        {% block breadcrumb %}{% endblock %}
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 text-sm" style="color:#9ca3af;">
+          <i class="fas fa-clock text-xs"></i>
+          <span id="live-clock"></span>
+        </div>
+        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+             style="background: linear-gradient(135deg,#6366f1,#8b5cf6); color:white;">
+          SRE
+        </div>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="flex-1 overflow-y-auto p-8">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Main JS -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
